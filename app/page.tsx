@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import TaskCard from "./components/TaskCard";
 
 // Task model with time-tracking and prioritization
 interface Task {
@@ -245,8 +246,10 @@ export default function Home() {
     <div className="flex flex-col flex-1 items-center font-sans">
       <main className="flex flex-col w-full max-w-lg py-12 px-6 gap-6">
         <div>
-          <h1 className="text-4xl font-bold">VOODO</h1>
-          <span className="text-sm">Tasks with Time Tracking & Prioritization</span>
+          <h1 className="text-4xl font-bold tracking-tight bg-gradient-to-r from-cyan-400 to-violet-500 bg-clip-text text-transparent">
+            VOODO
+          </h1>
+          <span className="text-xs uppercase tracking-[0.2em] text-white/30">Tasks with Time Tracking & Prioritization</span>
         </div>
 
         <form
@@ -259,31 +262,31 @@ export default function Home() {
               value={textInput}
               onChange={(e) => setTextInput(e.target.value)}
               placeholder="What needs to be done?"
-              className="flex-1 rounded-lg border border-white/[.145] bg-white/[.05] px-4 py-3 text-sm outline-none placeholder:text-zinc-500 focus:border-white/30"
+              className="flex-1 rounded-xl border border-white/[.08] bg-white/[.04] px-4 py-3 text-sm outline-none placeholder:text-white/20 focus:border-cyan-400/40 focus:shadow-[0_0_12px_rgba(6,182,212,0.15)] backdrop-blur-sm transition-all duration-300"
             />
-            <button type="submit" className="rounded-lg bg-white px-5 py-3 text-sm font-medium text-black transition-colors hover:bg-zinc-200">Add</button>
+            <button type="submit" className="rounded-xl bg-gradient-to-r from-cyan-400 to-violet-500 px-5 py-3 text-sm font-semibold text-white transition-all duration-300 hover:shadow-[0_0_20px_rgba(6,182,212,0.4)] hover:brightness-110">Add</button>
           </div>
 
-          <div className="flex gap-3 items-center">
+          <div className="flex gap-3 items-center flex-wrap">
             <input
               type="text"
               value={goalInput}
               onChange={(e) => setGoalInput(e.target.value)}
               placeholder="Goal (e.g., 25m, 1:30)"
-              className="rounded-lg border border-white/[.145] bg-white/[.03] px-3 py-2 text-sm outline-none"
+              className="rounded-xl border border-white/[.08] bg-white/[.04] px-3 py-2 text-sm outline-none focus:border-cyan-400/40 transition-all duration-300"
             />
 
-            <label className="text-xs">Importance</label>
-            <select value={importanceInput} onChange={(e) => setImportanceInput(Number(e.target.value))} className="rounded px-2">
+            <label className="text-[11px] uppercase tracking-wider text-white/30">Importance</label>
+            <select value={importanceInput} onChange={(e) => setImportanceInput(Number(e.target.value))} className="rounded-lg bg-white/[.06] border border-white/[.08] px-2 py-1 text-sm outline-none">
               {[1,2,3,4,5].map(n => <option key={n} value={n}>{n}</option>)}
             </select>
 
-            <label className="text-xs">Urgency</label>
-            <select value={urgencyInput} onChange={(e) => setUrgencyInput(Number(e.target.value))} className="rounded px-2">
+            <label className="text-[11px] uppercase tracking-wider text-white/30">Urgency</label>
+            <select value={urgencyInput} onChange={(e) => setUrgencyInput(Number(e.target.value))} className="rounded-lg bg-white/[.06] border border-white/[.08] px-2 py-1 text-sm outline-none">
               {[1,2,3,4,5].map(n => <option key={n} value={n}>{n}</option>)}
             </select>
 
-            <input type="datetime-local" value={dueInput ?? ""} onChange={(e) => setDueInput(e.target.value || null)} className="rounded px-2 py-1" />
+            <input type="datetime-local" value={dueInput ?? ""} onChange={(e) => setDueInput(e.target.value || null)} className="rounded-lg bg-white/[.06] border border-white/[.08] px-2 py-1 text-sm outline-none" />
           </div>
         </form>
 
@@ -291,65 +294,22 @@ export default function Home() {
           <p className="text-zinc-500 text-sm">No tasks yet. Add one above.</p>
         ) : (
           <ul className="flex flex-col gap-3">
-            {sortedTasks.map((task) => {
-              const displayed = getDisplayedActualSeconds(task);
-              const goal = task.goal_duration ?? 0;
-              const percent = goal > 0 ? Math.min(100, Math.round((displayed / goal) * 100)) : 0;
-              const overdue = goal > 0 && displayed > goal;
-              const pPercent = priorityPercent(task.priority_score);
-
-              return (
-                <li key={task.id} className={`relative rounded-lg border border-white/[.08] px-4 py-3 transition-colors hover:border-white/[.15] ${task.done ? "opacity-60" : ""}`}>
-                  {/* top gradient bar indicating priority */}
-                  <div className="absolute left-0 top-0 h-1 w-full rounded-t overflow-hidden">
-                    <div style={{ width: `${pPercent}%`, background: `linear-gradient(90deg, #34d399, #f59e0b, #ef4444)` }} className="h-full" />
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <button onClick={() => toggleDone(task.id)} className={`h-6 w-6 flex-shrink-0 rounded border transition-colors ${task.done ? "border-white bg-white" : "border-zinc-600 hover:border-zinc-400"}`}>
-                      {task.done && (
-                        <svg viewBox="0 0 20 20" className="text-black"><path fill="currentColor" d="M7.629 14.571l-4.2-4.2 1.414-1.414 2.786 2.786 6.914-6.914 1.414 1.414z" /></svg>
-                      )}
-                    </button>
-
-                    <div className="flex-1">
-                      <div className="flex items-center justify-between gap-3">
-                        <div>
-                          <div className="text-sm font-medium">{task.text}</div>
-                          <div className="text-xs text-zinc-400 mt-1">Actual: {formatDuration(displayed)}{goal > 0 ? ` / Goal: ${formatDuration(goal)}` : ""}</div>
-                        </div>
-
-                        <div className="flex flex-col items-end gap-2">
-                          <div className="flex items-center gap-2">
-                            <button onClick={() => toggleRunning(task.id)} className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${task.is_running ? "bg-emerald-500 text-black" : "bg-white text-black"}`}>{task.is_running ? "Pause" : "Start"}</button>
-                            <button onClick={() => editGoal(task.id)} className="text-xs text-zinc-400 hover:text-zinc-200">Edit Goal</button>
-                            <button onClick={() => manualAdjustActual(task.id)} className="text-xs text-zinc-400 hover:text-zinc-200">Edit Time</button>
-                            <button onClick={() => editPriority(task.id)} className="text-xs text-zinc-400 hover:text-zinc-200">Edit Priority</button>
-                            <button onClick={() => removeTask(task.id)} className="text-xs text-zinc-400 hover:text-zinc-200">Remove</button>
-                          </div>
-
-                          <div className="text-xs text-zinc-500">{task.is_running ? "Running" : "Idle"}</div>
-                        </div>
-                      </div>
-
-                      <div className="mt-3">
-                        <div className="h-2 w-full bg-white/[.06] rounded overflow-hidden">
-                          <div style={{ width: `${goal > 0 ? (displayed / goal) * 100 : 0}%` }} className={`h-full ${overdue ? "bg-amber-500" : "bg-emerald-400"}`} />
-                        </div>
-                        {goal > 0 && (
-                          <div className="text-xs text-zinc-400 mt-1">{overdue ? `Over by ${formatDuration(displayed - goal)}` : `${percent}% of goal`}</div>
-                        )}
-
-                        <div className="mt-2 flex items-center justify-between">
-                          <div className="text-xs text-zinc-400">Priority: {priorityLabel(task.priority_score)} ({task.priority_score})</div>
-                          <div className="text-xs text-zinc-400">Due: {task.due_date ? new Date(task.due_date).toLocaleString() : "—"}</div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
+            {sortedTasks.map((task) => (
+              <TaskCard
+                key={task.id}
+                task={task}
+                displayedSeconds={getDisplayedActualSeconds(task)}
+                priorityPercent={priorityPercent(task.priority_score)}
+                priorityLabel={priorityLabel(task.priority_score)}
+                onToggleDone={toggleDone}
+                onToggleRunning={toggleRunning}
+                onEditGoal={editGoal}
+                onEditTime={manualAdjustActual}
+                onEditPriority={editPriority}
+                onRemove={removeTask}
+                formatDuration={formatDuration}
+              />
+            ))}
           </ul>
         )}
       </main>
