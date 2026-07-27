@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 interface Task {
   id: number;
   text: string;
@@ -41,6 +43,7 @@ export default function TaskCard({
   onRemove,
   formatDuration,
 }: TaskCardProps) {
+  const [expanded, setExpanded] = useState(false);
   const goal = task.goal_duration ?? 0;
   const percent =
     goal > 0 ? Math.min(100, Math.round((displayedSeconds / goal) * 100)) : 0;
@@ -70,8 +73,9 @@ export default function TaskCard({
           task.done ? "opacity-50" : ""
         }`}
         style={{
-          background:
-            "linear-gradient(135deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%)",
+          background: task.is_running
+            ? "linear-gradient(135deg, rgba(10,10,10,0.95) 0%, rgba(10,10,10,0.9) 100%)"
+            : "linear-gradient(135deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%)",
         }}
       >
         {/* Priority gradient bar at top */}
@@ -167,71 +171,86 @@ export default function TaskCard({
               </button>
             </div>
 
-            {/* Time progress bar */}
-            {goal > 0 && (
-              <div className="mt-3">
-                <div className="h-1.5 w-full rounded-full bg-white/[0.06] overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      overdue
-                        ? "bg-gradient-to-r from-amber-500 to-red-500 shadow-[0_0_8px_rgba(245,158,11,0.4)]"
-                        : "bg-gradient-to-r from-cyan-400 to-violet-500 shadow-[0_0_8px_rgba(6,182,212,0.3)]"
-                    }`}
-                    style={{ width: `${progressWidth}%` }}
-                  />
+            {/* View Task toggle */}
+            <button
+              onClick={() => setExpanded((v) => !v)}
+              className="mt-2 text-[11px] text-white/25 hover:text-cyan-400 transition-colors duration-200"
+            >
+              {expanded ? "Hide details" : "View task"}
+            </button>
+
+            {/* Expanded details */}
+            {expanded && (
+              <div className="mt-3 flex flex-col gap-3 animate-[fadeIn_200ms_ease-out]">
+                {/* Time progress bar */}
+                {goal > 0 && (
+                  <div>
+                    <div className="h-1.5 w-full rounded-full bg-white/[0.06] overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${
+                          overdue
+                            ? "bg-gradient-to-r from-amber-500 to-red-500 shadow-[0_0_8px_rgba(245,158,11,0.4)]"
+                            : "bg-gradient-to-r from-cyan-400 to-violet-500 shadow-[0_0_8px_rgba(6,182,212,0.3)]"
+                        }`}
+                        style={{ width: `${progressWidth}%` }}
+                      />
+                    </div>
+                    <p
+                      className={`text-[10px] mt-1.5 tracking-wide uppercase ${
+                        overdue ? "text-amber-400/70" : "text-white/25"
+                      }`}
+                    >
+                      {overdue
+                        ? `Over by ${formatDuration(displayedSeconds - goal)}`
+                        : `${percent}% complete`}
+                    </p>
+                  </div>
+                )}
+
+                {/* Priority & due date info */}
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] text-white/30">
+                    {priorityLabel}{" "}
+                    <span className="text-white/15">
+                      ({task.priority_score})
+                    </span>
+                  </span>
+                  <span className="text-[11px] text-white/20">
+                    {task.due_date
+                      ? new Date(task.due_date).toLocaleString()
+                      : "No due date"}
+                  </span>
                 </div>
-                <p
-                  className={`text-[10px] mt-1.5 tracking-wide uppercase ${
-                    overdue ? "text-amber-400/70" : "text-white/25"
-                  }`}
-                >
-                  {overdue
-                    ? `Over by ${formatDuration(displayedSeconds - goal)}`
-                    : `${percent}% complete`}
-                </p>
+
+                {/* Action buttons */}
+                <div className="flex items-center gap-1 -ml-1.5">
+                  <button
+                    onClick={() => onEditGoal(task.id)}
+                    className="px-2 py-1 rounded-lg text-[11px] text-white/30 hover:text-cyan-400 hover:bg-cyan-400/10 transition-all duration-200"
+                  >
+                    Goal
+                  </button>
+                  <button
+                    onClick={() => onEditTime(task.id)}
+                    className="px-2 py-1 rounded-lg text-[11px] text-white/30 hover:text-cyan-400 hover:bg-cyan-400/10 transition-all duration-200"
+                  >
+                    Time
+                  </button>
+                  <button
+                    onClick={() => onEditPriority(task.id)}
+                    className="px-2 py-1 rounded-lg text-[11px] text-white/30 hover:text-violet-400 hover:bg-violet-400/10 transition-all duration-200"
+                  >
+                    Priority
+                  </button>
+                  <button
+                    onClick={() => onRemove(task.id)}
+                    className="px-2 py-1 rounded-lg text-[11px] text-white/30 hover:text-red-400 hover:bg-red-400/10 transition-all duration-200"
+                  >
+                    Remove
+                  </button>
+                </div>
               </div>
             )}
-
-            {/* Priority & due date info */}
-            <div className="mt-2.5 flex items-center justify-between">
-              <span className="text-[11px] text-white/30">
-                {priorityLabel}{" "}
-                <span className="text-white/15">({task.priority_score})</span>
-              </span>
-              <span className="text-[11px] text-white/20">
-                {task.due_date
-                  ? new Date(task.due_date).toLocaleString()
-                  : "No due date"}
-              </span>
-            </div>
-
-            {/* Action buttons — reveal on hover */}
-            <div className="flex items-center gap-1 mt-3 -ml-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-              <button
-                onClick={() => onEditGoal(task.id)}
-                className="px-2 py-1 rounded-lg text-[11px] text-white/30 hover:text-cyan-400 hover:bg-cyan-400/10 transition-all duration-200"
-              >
-                Goal
-              </button>
-              <button
-                onClick={() => onEditTime(task.id)}
-                className="px-2 py-1 rounded-lg text-[11px] text-white/30 hover:text-cyan-400 hover:bg-cyan-400/10 transition-all duration-200"
-              >
-                Time
-              </button>
-              <button
-                onClick={() => onEditPriority(task.id)}
-                className="px-2 py-1 rounded-lg text-[11px] text-white/30 hover:text-violet-400 hover:bg-violet-400/10 transition-all duration-200"
-              >
-                Priority
-              </button>
-              <button
-                onClick={() => onRemove(task.id)}
-                className="px-2 py-1 rounded-lg text-[11px] text-white/30 hover:text-red-400 hover:bg-red-400/10 transition-all duration-200"
-              >
-                Remove
-              </button>
-            </div>
           </div>
         </div>
 
