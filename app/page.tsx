@@ -1,28 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import TaskCard from "./components/TaskCard";
-
-// Task model with time-tracking and prioritization
-interface Task {
-  id: number;
-  text: string;
-  done: boolean;
-
-  // Time-tracking
-  goal_duration?: number | null; // seconds
-  actual_duration: number; // seconds
-  is_running: boolean;
-  last_started_at?: number | null; // ms
-
-  // Prioritization
-  importance: number; // 1-5
-  urgency: number; // 1-5
-  due_date?: string | null; // ISO string or null
-  priority_score: number; // computed
-}
-
-const STORAGE_KEY = "voodo.tasks.v1";
+import { getAllTasks, migrateFromLocalStorage, saveTasks, type Task } from "./lib/db";
 
 function parseDurationToSeconds(input: string): number | null {
   if (!input) return null;
@@ -79,23 +59,32 @@ export default function Home() {
 
   const [, tick] = useState(0);
   const intervalRef = useRef<number | null>(null);
+  const loadedRef = useRef(false);
 
+  // Load from IndexedDB on mount (migrate from localStorage if needed)
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setTasks(JSON.parse(raw));
-    } catch (e) {
-      console.error(e);
+    async function load() {
+      const migrated = await migrateFromLocalStorage();
+      if (migrated && migrated.length > 0) {
+        setTasks(migrated);
+      } else {
+        const stored = await getAllTasks();
+        if (stored.length > 0) setTasks(stored);
+      }
+      loadedRef.current = true;
     }
+    load();
+  }, []);
+
+  // Persist to IndexedDB whenever tasks change
+  const persist = useCallback((t: Task[]) => {
+    if (!loadedRef.current) return;
+    saveTasks(t).catch(console.error);
   }, []);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
-    } catch (e) {
-      console.error(e);
-    }
-  }, [tasks]);
+    persist(tasks);
+  }, [tasks, persist]);
 
   useEffect(() => {
     intervalRef.current = window.setInterval(() => tick((t) => t + 1), 1000);
