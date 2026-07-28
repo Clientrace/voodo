@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 interface Task {
   id: number;
@@ -43,7 +44,9 @@ export default function TaskCard({
   onRemove,
   formatDuration,
 }: TaskCardProps) {
+  const router = useRouter();
   const [expanded, setExpanded] = useState(false);
+  const [showPlayMenu, setShowPlayMenu] = useState(false);
   const goal = task.goal_duration ?? 0;
   const percent =
     goal > 0 ? Math.min(100, Math.round((displayedSeconds / goal) * 100)) : 0;
@@ -140,35 +143,61 @@ export default function TaskCard({
               </div>
 
               {/* Timer toggle */}
-              <button
-                onClick={() => onToggleRunning(task.id)}
-                className={`relative flex-shrink-0 h-9 w-9 rounded-xl flex items-center justify-center transition-all duration-300 ${
-                  task.is_running
-                    ? "bg-cyan-400/20 text-cyan-400 shadow-[0_0_16px_rgba(6,182,212,0.3)]"
-                    : "bg-white/5 text-white/50 hover:bg-white/10 hover:text-white/80"
-                }`}
-              >
-                {task.is_running ? (
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 14 14"
-                    fill="currentColor"
-                  >
-                    <rect x="1" y="0.5" width="4.5" height="13" rx="1.5" />
-                    <rect x="8.5" y="0.5" width="4.5" height="13" rx="1.5" />
-                  </svg>
-                ) : (
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 14 14"
-                    fill="currentColor"
-                  >
-                    <path d="M2.5 0.5L13 7L2.5 13.5V0.5Z" />
-                  </svg>
+              <div className="relative flex-shrink-0">
+                <button
+                  onClick={() => {
+                    if (task.is_running) {
+                      onToggleRunning(task.id);
+                    } else {
+                      setShowPlayMenu((v) => !v);
+                    }
+                  }}
+                  onBlur={() => setTimeout(() => setShowPlayMenu(false), 150)}
+                  className={`h-9 w-9 rounded-xl flex items-center justify-center transition-all duration-300 ${
+                    task.is_running
+                      ? "bg-cyan-400/20 text-cyan-400 shadow-[0_0_16px_rgba(6,182,212,0.3)]"
+                      : "bg-white/5 text-white/50 hover:bg-white/10 hover:text-white/80"
+                  }`}
+                >
+                  {task.is_running ? (
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
+                      <rect x="1" y="0.5" width="4.5" height="13" rx="1.5" />
+                      <rect x="8.5" y="0.5" width="4.5" height="13" rx="1.5" />
+                    </svg>
+                  ) : (
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
+                      <path d="M2.5 0.5L13 7L2.5 13.5V0.5Z" />
+                    </svg>
+                  )}
+                </button>
+
+                {/* Play menu dropdown */}
+                {showPlayMenu && !task.is_running && (
+                  <div className="absolute right-0 top-11 z-50 min-w-[140px] rounded-xl border border-white/[.08] bg-[#141414] p-1 shadow-[0_8px_30px_rgba(0,0,0,0.5)] animate-[fadeIn_150ms_ease-out]">
+                    <button
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => { setShowPlayMenu(false); onToggleRunning(task.id); }}
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-[12px] text-white/60 hover:bg-white/[.06] hover:text-white transition-colors"
+                    >
+                      <svg width="10" height="10" viewBox="0 0 14 14" fill="currentColor" className="text-cyan-400">
+                        <path d="M2.5 0.5L13 7L2.5 13.5V0.5Z" />
+                      </svg>
+                      Start here
+                    </button>
+                    <button
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => { setShowPlayMenu(false); router.push(`/zen?taskId=${task.id}`); }}
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-[12px] text-white/60 hover:bg-white/[.06] hover:text-white transition-colors"
+                    >
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-violet-400">
+                        <circle cx="12" cy="12" r="10" />
+                        <polyline points="12 6 12 12 16 14" />
+                      </svg>
+                      Focus mode
+                    </button>
+                  </div>
                 )}
-              </button>
+              </div>
             </div>
 
             {/* View Task toggle */}

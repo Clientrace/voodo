@@ -211,8 +211,20 @@ export default function Home() {
     setTasks((t) => t.map((x) => x.id === id ? { ...x, importance, urgency, due_date: dueVal, priority_score: score } : x));
   }
 
+  // Filter to today's tasks: incomplete, and due today/overdue or no due date
+  const todayEnd = new Date();
+  todayEnd.setHours(23, 59, 59, 999);
+
+  const todayTasks = tasks.filter((t) => {
+    if (t.done) return false;
+    if (!t.due_date) return true;
+    return new Date(t.due_date).getTime() <= todayEnd.getTime();
+  });
+
+  const completedCount = tasks.filter((t) => t.done).length;
+
   // Derived sorted tasks by computed priority (recompute dynamically)
-  const computedTasks = tasks.map((t) => ({
+  const computedTasks = todayTasks.map((t) => ({
     ...t,
     priority_score: computePriorityScore(t.importance ?? 3, t.urgency ?? 3, t.due_date ?? null),
   }));
@@ -238,7 +250,7 @@ export default function Home() {
           <h1 className="text-4xl font-bold tracking-tight bg-gradient-to-r from-cyan-400 to-violet-500 bg-clip-text text-transparent">
             VOODO
           </h1>
-          <span className="text-xs uppercase tracking-[0.2em] text-white/30">Tasks with Time Tracking & Prioritization</span>
+          <span className="text-xs uppercase tracking-[0.2em] text-white/30">Today</span>
         </div>
 
         <form
@@ -280,26 +292,37 @@ export default function Home() {
         </form>
 
         {sortedTasks.length === 0 ? (
-          <p className="text-zinc-500 text-sm">No tasks yet. Add one above.</p>
+          <p className="text-zinc-500 text-sm">
+            {completedCount > 0
+              ? `All done for today. ${completedCount} task${completedCount === 1 ? "" : "s"} completed.`
+              : "No tasks yet. Add one above."}
+          </p>
         ) : (
-          <ul className="flex flex-col gap-3">
-            {sortedTasks.map((task) => (
-              <TaskCard
-                key={task.id}
-                task={task}
-                displayedSeconds={getDisplayedActualSeconds(task)}
-                priorityPercent={priorityPercent(task.priority_score)}
-                priorityLabel={priorityLabel(task.priority_score)}
-                onToggleDone={toggleDone}
-                onToggleRunning={toggleRunning}
-                onEditGoal={editGoal}
-                onEditTime={manualAdjustActual}
-                onEditPriority={editPriority}
-                onRemove={removeTask}
-                formatDuration={formatDuration}
-              />
-            ))}
-          </ul>
+          <>
+            <ul className="flex flex-col gap-3">
+              {sortedTasks.map((task) => (
+                <TaskCard
+                  key={task.id}
+                  task={task}
+                  displayedSeconds={getDisplayedActualSeconds(task)}
+                  priorityPercent={priorityPercent(task.priority_score)}
+                  priorityLabel={priorityLabel(task.priority_score)}
+                  onToggleDone={toggleDone}
+                  onToggleRunning={toggleRunning}
+                  onEditGoal={editGoal}
+                  onEditTime={manualAdjustActual}
+                  onEditPriority={editPriority}
+                  onRemove={removeTask}
+                  formatDuration={formatDuration}
+                />
+              ))}
+            </ul>
+            {completedCount > 0 && (
+              <p className="text-[11px] text-white/15 text-center uppercase tracking-[0.15em]">
+                {completedCount} completed today
+              </p>
+            )}
+          </>
         )}
       </main>
     </div>
