@@ -93,12 +93,17 @@ function ZenMode() {
       if (!task || allTasks.length === 0) return;
       const updated = allTasks.map((t) =>
         t.id === task.id
-          ? { ...t, actual_duration: seconds, is_running: false, last_started_at: null }
-          : t
+          ? {
+              ...t,
+              actual_duration: seconds,
+              is_running: false,
+              last_started_at: null,
+            }
+          : t,
       );
       await saveTasks(updated);
     },
-    [task, allTasks]
+    [task, allTasks],
   );
 
   function togglePause() {
@@ -148,12 +153,25 @@ function ZenMode() {
       {/* Bottom marquee — other tasks for today */}
       {otherTasks.length > 0 && (
         <div className="absolute bottom-8 left-0 right-0 overflow-hidden pointer-events-none opacity-[0.07]">
-          <div className="inline-flex whitespace-nowrap animate-[zenMarquee_var(--marquee-duration)_linear_infinite]" style={{ "--marquee-duration": `${Math.max(20, otherTasks.length * 8)}s` } as React.CSSProperties}>
+          <div
+            className="inline-flex whitespace-nowrap animate-[zenMarquee_var(--marquee-duration)_linear_infinite]"
+            style={
+              {
+                "--marquee-duration": `${Math.max(20, otherTasks.length * 8)}s`,
+              } as React.CSSProperties
+            }
+          >
             {/* Two identical sets — each min-w-screen so the loop is seamless */}
             {[0, 1].map((copy) => (
-              <div key={copy} className="flex shrink-0 min-w-[100vw] justify-around">
+              <div
+                key={copy}
+                className="flex shrink-0 min-w-[100vw] justify-around"
+              >
                 {otherTasks.map((t) => (
-                  <span key={t.id} className="text-[11px] text-white px-8 shrink-0">
+                  <span
+                    key={t.id}
+                    className="text-[11px] text-white px-8 shrink-0"
+                  >
                     {t.text}
                   </span>
                 ))}
@@ -177,78 +195,95 @@ function ZenMode() {
 
         {/* Timer circle */}
         <div className="relative flex items-center justify-center">
-        {/* Pulse glow behind circle */}
-        <div
-          className={`absolute rounded-full transition-opacity duration-1000 ${
-            isRunning ? "opacity-100 animate-[zenPulse_3s_ease-in-out_infinite]" : "opacity-30"
-          }`}
-          style={{
-            width: CIRCLE_RADIUS * 2 + 60,
-            height: CIRCLE_RADIUS * 2 + 60,
-            background: "radial-gradient(circle, rgba(6,182,212,0.12) 0%, rgba(139,92,246,0.06) 50%, transparent 70%)",
-          }}
-        />
-
-        <svg
-          width={CIRCLE_RADIUS * 2 + 40}
-          height={CIRCLE_RADIUS * 2 + 40}
-          className="drop-shadow-[0_0_30px_rgba(6,182,212,0.15)]"
-        >
-          {/* Background track */}
-          <circle
-            cx={CIRCLE_RADIUS + 20}
-            cy={CIRCLE_RADIUS + 20}
-            r={CIRCLE_RADIUS}
-            fill="none"
-            stroke="rgba(255,255,255,0.06)"
-            strokeWidth="6"
-          />
-
-          {/* Progress ring */}
-          <circle
-            cx={CIRCLE_RADIUS + 20}
-            cy={CIRCLE_RADIUS + 20}
-            r={CIRCLE_RADIUS}
-            fill="none"
-            stroke={isOvertime ? "url(#overtimeGradient)" : "url(#timerGradient)"}
-            strokeWidth="6"
-            strokeLinecap="round"
-            strokeDasharray={CIRCLE_CIRCUMFERENCE}
-            strokeDashoffset={strokeDashoffset}
-            transform={`rotate(-90 ${CIRCLE_RADIUS + 20} ${CIRCLE_RADIUS + 20})`}
-            className="transition-[stroke-dashoffset] duration-500 ease-linear"
-          />
-
-          <defs>
-            <linearGradient id="timerGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#06b6d4" />
-              <stop offset="100%" stopColor="#8b5cf6" />
-            </linearGradient>
-            <linearGradient id="overtimeGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#f59e0b" />
-              <stop offset="100%" stopColor="#ef4444" />
-            </linearGradient>
-          </defs>
-        </svg>
-
-        {/* Center content */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span
-            className={`font-mono text-5xl font-light tracking-wider ${
-              isOvertime ? "text-amber-400" : "text-white"
+          {/* Pulse glow behind circle */}
+          <div
+            className={`absolute rounded-full bg-zen-aura transition-opacity duration-1000 ${
+              isRunning
+                ? "opacity-100 animate-[zenPulse_3s_ease-in-out_infinite]"
+                : "opacity-30"
             }`}
+            style={{
+              width: CIRCLE_RADIUS * 2 + 60,
+              height: CIRCLE_RADIUS * 2 + 60,
+            }}
+          />
+
+          <svg
+            width={CIRCLE_RADIUS * 2 + 40}
+            height={CIRCLE_RADIUS * 2 + 40}
+            className="drop-shadow-glow"
           >
-            {isOvertime ? "+" + formatTime(elapsed - duration) : formatTime(remaining)}
-          </span>
-          <span className="text-xs text-white/25 mt-2 uppercase tracking-[0.2em]">
-            {isOvertime ? "overtime" : isRunning ? "remaining" : "paused"}
-          </span>
-          {/* Elapsed shown smaller below */}
-          <span className="text-xs text-white/15 mt-4 font-mono tracking-wider">
-            {formatTime(elapsed)} elapsed
-          </span>
+            {/* Background track */}
+            <circle
+              cx={CIRCLE_RADIUS + 20}
+              cy={CIRCLE_RADIUS + 20}
+              r={CIRCLE_RADIUS}
+              fill="none"
+              stroke="rgba(255,255,255,0.06)"
+              strokeWidth="6"
+            />
+
+            {/* Progress ring */}
+            <circle
+              cx={CIRCLE_RADIUS + 20}
+              cy={CIRCLE_RADIUS + 20}
+              r={CIRCLE_RADIUS}
+              fill="none"
+              stroke={
+                isOvertime ? "url(#overtimeGradient)" : "url(#timerGradient)"
+              }
+              strokeWidth="6"
+              strokeLinecap="round"
+              strokeDasharray={CIRCLE_CIRCUMFERENCE}
+              strokeDashoffset={strokeDashoffset}
+              transform={`rotate(-90 ${CIRCLE_RADIUS + 20} ${CIRCLE_RADIUS + 20})`}
+              className="transition-[stroke-dashoffset] duration-500 ease-linear"
+            />
+
+            <defs>
+              <linearGradient
+                id="timerGradient"
+                x1="0%"
+                y1="0%"
+                x2="100%"
+                y2="100%"
+              >
+                <stop offset="0%" stopColor="var(--color-accent)" />
+                <stop offset="100%" stopColor="var(--color-secondary)" />
+              </linearGradient>
+              <linearGradient
+                id="overtimeGradient"
+                x1="0%"
+                y1="0%"
+                x2="100%"
+                y2="100%"
+              >
+                <stop offset="0%" stopColor="var(--color-warning)" />
+                <stop offset="100%" stopColor="var(--color-danger)" />
+              </linearGradient>
+            </defs>
+          </svg>
+
+          {/* Center content */}
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <span
+              className={`font-mono text-5xl font-light tracking-wider ${
+                isOvertime ? "text-warning-fg" : "text-white"
+              }`}
+            >
+              {isOvertime
+                ? "+" + formatTime(elapsed - duration)
+                : formatTime(remaining)}
+            </span>
+            <span className="text-xs text-white/25 mt-2 uppercase tracking-[0.2em]">
+              {isOvertime ? "overtime" : isRunning ? "remaining" : "paused"}
+            </span>
+            {/* Elapsed shown smaller below */}
+            <span className="text-xs text-white/15 mt-4 font-mono tracking-wider">
+              {formatTime(elapsed)} elapsed
+            </span>
+          </div>
         </div>
-      </div>
 
         {/* Controls */}
         <div className="mt-12 flex items-center gap-4">
@@ -256,17 +291,27 @@ function ZenMode() {
             onClick={togglePause}
             className={`h-14 w-14 rounded-2xl flex items-center justify-center transition-all duration-300 ${
               isRunning
-                ? "bg-cyan-400/20 text-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.3)] hover:shadow-[0_0_30px_rgba(6,182,212,0.5)]"
+                ? "bg-accent-fg/20 text-accent-fg shadow-glow-lg shadow-accent/30 hover:shadow-glow-xl hover:shadow-accent/50"
                 : "bg-white/5 text-white/50 hover:bg-white/10 hover:text-white/80"
             }`}
           >
             {isRunning ? (
-              <svg width="18" height="18" viewBox="0 0 14 14" fill="currentColor">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 14 14"
+                fill="currentColor"
+              >
                 <rect x="1" y="0.5" width="4.5" height="13" rx="1.5" />
                 <rect x="8.5" y="0.5" width="4.5" height="13" rx="1.5" />
               </svg>
             ) : (
-              <svg width="18" height="18" viewBox="0 0 14 14" fill="currentColor">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 14 14"
+                fill="currentColor"
+              >
                 <path d="M2.5 0.5L13 7L2.5 13.5V0.5Z" />
               </svg>
             )}

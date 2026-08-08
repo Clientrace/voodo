@@ -1,5 +1,26 @@
 # [Feature/System Name] Specification
 
+## Scope — When to Use This Template
+
+**This template is for feature and system specs only.** Use it when the document defines *behavior to be built*: something with inputs, outputs, states, and a definition of done.
+
+| Use this template | Do **not** use this template |
+| :--- | :--- |
+| A new feature or user-facing capability | Standards, conventions, and style guides |
+| A subsystem or service | Reference material describing what already exists |
+| A data model or API contract | Architecture overviews and ADRs |
+| A migration or refactor with a defined end state | Runbooks, checklists, onboarding docs |
+
+**Standards documents organize by subject matter, not by this template.** A style guide has no change log ceremony, no acceptance criteria, and no "definition of done" — it is descriptive and permanent, whereas a feature spec is prescriptive and completed. Forcing one into this shape buries the content under empty scaffolding.
+
+Current standards documents, which are exempt:
+
+* `specs/ui.md` — UI standards: color, elements, styling conventions. Organized by subject (Foundation → Color → Elements → Geometry/Type/Motion → coding rules).
+
+If a document does not clearly fit either category, it is probably a standards document. Default to exempt.
+
+---
+
 // ==== this section should auto filled by the agent ==== 
 > **Version:** 1.2.0  
 > **Last Updated:** YYYY-MM-DD  
@@ -45,3 +66,5 @@ export interface CreateUserRequest {
   role: 'admin' | 'editor' | 'viewer';
   organizationId: string; // UUID v4
 }
+```
+

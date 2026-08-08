@@ -2,7 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import TaskCard from "./components/TaskCard";
-import { getAllTasks, migrateFromLocalStorage, saveTasks, type Task } from "./lib/db";
+import {
+  getAllTasks,
+  migrateFromLocalStorage,
+  saveTasks,
+  type Task,
+} from "./lib/db";
 
 function parseDurationToSeconds(input: string): number | null {
   if (!input) return null;
@@ -34,11 +39,16 @@ function formatDuration(seconds: number): string {
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
   const s = Math.floor(seconds % 60);
-  if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  if (h > 0)
+    return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-function computePriorityScore(importance: number, urgency: number, due_date: string | null): number {
+function computePriorityScore(
+  importance: number,
+  urgency: number,
+  due_date: string | null,
+): number {
   const base = 0.6 * importance + 0.4 * urgency;
   if (!due_date) return Math.round(base * 100) / 100;
   const now = Date.now();
@@ -88,7 +98,9 @@ export default function Home() {
 
   useEffect(() => {
     intervalRef.current = window.setInterval(() => tick((t) => t + 1), 1000);
-    return () => { if (intervalRef.current) window.clearInterval(intervalRef.current); };
+    return () => {
+      if (intervalRef.current) window.clearInterval(intervalRef.current);
+    };
   }, []);
 
   // Add task with priority and time-tracking defaults
@@ -120,7 +132,7 @@ export default function Home() {
   }
 
   function toggleDone(id: number) {
-    setTasks((t) => t.map((x) => x.id === id ? { ...x, done: !x.done } : x));
+    setTasks((t) => t.map((x) => (x.id === id ? { ...x, done: !x.done } : x)));
   }
 
   function removeTask(id: number) {
@@ -137,27 +149,42 @@ export default function Home() {
 
   function pauseTask(id: number) {
     const now = Date.now();
-    setTasks((t) => t.map((task) => {
-      if (task.id !== id) return task;
-      if (!task.is_running || !task.last_started_at) return { ...task, is_running: false, last_started_at: null };
-      const elapsed = Math.floor((now - task.last_started_at) / 1000);
-      return { ...task, is_running: false, last_started_at: null, actual_duration: task.actual_duration + elapsed };
-    }));
+    setTasks((t) =>
+      t.map((task) => {
+        if (task.id !== id) return task;
+        if (!task.is_running || !task.last_started_at)
+          return { ...task, is_running: false, last_started_at: null };
+        const elapsed = Math.floor((now - task.last_started_at) / 1000);
+        return {
+          ...task,
+          is_running: false,
+          last_started_at: null,
+          actual_duration: task.actual_duration + elapsed,
+        };
+      }),
+    );
   }
 
   function startTask(id: number) {
     const now = Date.now();
-    setTasks((prev) => prev.map((task) => {
-      if (task.id === id) {
-        if (task.is_running) return task;
-        return { ...task, is_running: true, last_started_at: now };
-      }
-      if (task.is_running && task.last_started_at) {
-        const elapsed = Math.floor((now - task.last_started_at) / 1000);
-        return { ...task, is_running: false, last_started_at: null, actual_duration: task.actual_duration + elapsed };
-      }
-      return task;
-    }));
+    setTasks((prev) =>
+      prev.map((task) => {
+        if (task.id === id) {
+          if (task.is_running) return task;
+          return { ...task, is_running: true, last_started_at: now };
+        }
+        if (task.is_running && task.last_started_at) {
+          const elapsed = Math.floor((now - task.last_started_at) / 1000);
+          return {
+            ...task,
+            is_running: false,
+            last_started_at: null,
+            actual_duration: task.actual_duration + elapsed,
+          };
+        }
+        return task;
+      }),
+    );
   }
 
   function toggleRunning(id: number) {
@@ -170,29 +197,41 @@ export default function Home() {
   function editGoal(id: number) {
     const task = tasks.find((t) => t.id === id);
     if (!task) return;
-    const current = task.goal_duration ? `${Math.floor(task.goal_duration / 60)}m` : "";
+    const current = task.goal_duration
+      ? `${Math.floor(task.goal_duration / 60)}m`
+      : "";
     const input = window.prompt("Set goal time (25m, 1h 30m, 0:25)", current);
     if (input == null) return;
     const secs = parseDurationToSeconds(input);
-    setTasks((t) => t.map((x) => x.id === id ? { ...x, goal_duration: secs } : x));
+    setTasks((t) =>
+      t.map((x) => (x.id === id ? { ...x, goal_duration: secs } : x)),
+    );
   }
 
   function manualAdjustActual(id: number) {
     const task = tasks.find((t) => t.id === id);
     if (!task) return;
-    const input = window.prompt("Enter time to set or add. Prefix + to add. Examples: 25m, +10m, 1:30:00", formatDuration(getDisplayedActualSeconds(task)));
+    const input = window.prompt(
+      "Enter time to set or add. Prefix + to add. Examples: 25m, +10m, 1:30:00",
+      formatDuration(getDisplayedActualSeconds(task)),
+    );
     if (input == null) return;
     const trimmed = input.trim();
     let add = false;
     let value = trimmed;
-    if (trimmed.startsWith("+")) { add = true; value = trimmed.slice(1).trim(); }
+    if (trimmed.startsWith("+")) {
+      add = true;
+      value = trimmed.slice(1).trim();
+    }
     const secs = parseDurationToSeconds(value);
     if (secs == null) return;
-    setTasks((t) => t.map((x) => {
-      if (x.id !== id) return x;
-      if (add) return { ...x, actual_duration: x.actual_duration + secs };
-      return { ...x, actual_duration: secs };
-    }));
+    setTasks((t) =>
+      t.map((x) => {
+        if (x.id !== id) return x;
+        if (add) return { ...x, actual_duration: x.actual_duration + secs };
+        return { ...x, actual_duration: secs };
+      }),
+    );
   }
 
   function editPriority(id: number) {
@@ -202,13 +241,28 @@ export default function Home() {
     if (imp == null) return;
     const urg = window.prompt("Urgency (1-5)", String(task.urgency));
     if (urg == null) return;
-    const due = window.prompt("Due date (ISO or YYYY-MM-DDTHH:MM) optional, empty to clear", task.due_date ?? "");
+    const due = window.prompt(
+      "Due date (ISO or YYYY-MM-DDTHH:MM) optional, empty to clear",
+      task.due_date ?? "",
+    );
     if (due == null) return;
     const importance = Math.min(5, Math.max(1, Number(imp) || 3));
     const urgency = Math.min(5, Math.max(1, Number(urg) || 3));
     const dueVal = due.trim() === "" ? null : new Date(due).toISOString();
     const score = computePriorityScore(importance, urgency, dueVal);
-    setTasks((t) => t.map((x) => x.id === id ? { ...x, importance, urgency, due_date: dueVal, priority_score: score } : x));
+    setTasks((t) =>
+      t.map((x) =>
+        x.id === id
+          ? {
+              ...x,
+              importance,
+              urgency,
+              due_date: dueVal,
+              priority_score: score,
+            }
+          : x,
+      ),
+    );
   }
 
   // Filter to today's tasks: incomplete, and due today/overdue or no due date
@@ -226,10 +280,16 @@ export default function Home() {
   // Derived sorted tasks by computed priority (recompute dynamically)
   const computedTasks = todayTasks.map((t) => ({
     ...t,
-    priority_score: computePriorityScore(t.importance ?? 3, t.urgency ?? 3, t.due_date ?? null),
+    priority_score: computePriorityScore(
+      t.importance ?? 3,
+      t.urgency ?? 3,
+      t.due_date ?? null,
+    ),
   }));
 
-  const sortedTasks = computedTasks.sort((a, b) => b.priority_score - a.priority_score);
+  const sortedTasks = computedTasks.sort(
+    (a, b) => b.priority_score - a.priority_score,
+  );
 
   // visual helpers for priority
   const MAX_SCORE = 15; // approx max (5 base + 10 deadline)
@@ -247,14 +307,19 @@ export default function Home() {
     <div className="flex flex-col flex-1 items-center font-sans">
       <main className="flex flex-col w-full max-w-lg py-12 px-6 gap-6">
         <div>
-          <h1 className="text-4xl font-bold tracking-tight bg-gradient-to-r from-cyan-400 to-violet-500 bg-clip-text text-transparent">
+          <h1 className="text-4xl font-bold tracking-tight bg-linear-to-r from-accent-fg to-secondary bg-clip-text text-transparent">
             VOODO
           </h1>
-          <span className="text-xs uppercase tracking-[0.2em] text-white/30">Today</span>
+          <span className="text-xs uppercase tracking-[0.2em] text-white/30">
+            Today
+          </span>
         </div>
 
         <form
-          onSubmit={(e) => { e.preventDefault(); addTask(); }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            addTask();
+          }}
           className="flex flex-col gap-2"
         >
           <div className="flex gap-3">
@@ -263,9 +328,14 @@ export default function Home() {
               value={textInput}
               onChange={(e) => setTextInput(e.target.value)}
               placeholder="What needs to be done?"
-              className="flex-1 rounded-xl border border-white/[.08] bg-white/[.04] px-4 py-3 text-sm outline-none placeholder:text-white/20 focus:border-cyan-400/40 focus:shadow-[0_0_12px_rgba(6,182,212,0.15)] backdrop-blur-sm transition-all duration-300"
+              className="flex-1 rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 py-3 text-sm outline-none placeholder:text-white/20 focus:border-accent-fg/40 focus:shadow-glow-sm backdrop-blur-sm transition-all duration-300"
             />
-            <button type="submit" className="rounded-xl bg-gradient-to-r from-cyan-400 to-violet-500 px-5 py-3 text-sm font-semibold text-white transition-all duration-300 hover:shadow-[0_0_20px_rgba(6,182,212,0.4)] hover:brightness-110">Add</button>
+            <button
+              type="submit"
+              className="rounded-xl bg-linear-to-r from-accent-fg to-secondary px-5 py-3 text-sm font-semibold text-white transition-all duration-300 hover:shadow-glow-lg hover:brightness-110"
+            >
+              Add
+            </button>
           </div>
 
           <div className="flex gap-3 items-center flex-wrap">
@@ -274,25 +344,50 @@ export default function Home() {
               value={goalInput}
               onChange={(e) => setGoalInput(e.target.value)}
               placeholder="Goal (e.g., 25m, 1:30)"
-              className="rounded-xl border border-white/[.08] bg-white/[.04] px-3 py-2 text-sm outline-none focus:border-cyan-400/40 transition-all duration-300"
+              className="rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-sm outline-none focus:border-accent-fg/40 transition-all duration-300"
             />
 
-            <label className="text-[11px] uppercase tracking-wider text-white/30">Importance</label>
-            <select value={importanceInput} onChange={(e) => setImportanceInput(Number(e.target.value))} className="rounded-lg bg-white/[.06] border border-white/[.08] px-2 py-1 text-sm outline-none">
-              {[1,2,3,4,5].map(n => <option key={n} value={n}>{n}</option>)}
+            <label className="text-[11px] uppercase tracking-wider text-white/30">
+              Importance
+            </label>
+            <select
+              value={importanceInput}
+              onChange={(e) => setImportanceInput(Number(e.target.value))}
+              className="rounded-lg bg-white/[0.06] border border-white/[0.08] px-2 py-1 text-sm outline-none"
+            >
+              {[1, 2, 3, 4, 5].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
             </select>
 
-            <label className="text-[11px] uppercase tracking-wider text-white/30">Urgency</label>
-            <select value={urgencyInput} onChange={(e) => setUrgencyInput(Number(e.target.value))} className="rounded-lg bg-white/[.06] border border-white/[.08] px-2 py-1 text-sm outline-none">
-              {[1,2,3,4,5].map(n => <option key={n} value={n}>{n}</option>)}
+            <label className="text-[11px] uppercase tracking-wider text-white/30">
+              Urgency
+            </label>
+            <select
+              value={urgencyInput}
+              onChange={(e) => setUrgencyInput(Number(e.target.value))}
+              className="rounded-lg bg-white/[0.06] border border-white/[0.08] px-2 py-1 text-sm outline-none"
+            >
+              {[1, 2, 3, 4, 5].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
             </select>
 
-            <input type="datetime-local" value={dueInput ?? ""} onChange={(e) => setDueInput(e.target.value || null)} className="rounded-lg bg-white/[.06] border border-white/[.08] px-2 py-1 text-sm outline-none" />
+            <input
+              type="datetime-local"
+              value={dueInput ?? ""}
+              onChange={(e) => setDueInput(e.target.value || null)}
+              className="rounded-lg bg-white/[0.06] border border-white/[0.08] px-2 py-1 text-sm outline-none"
+            />
           </div>
         </form>
 
         {sortedTasks.length === 0 ? (
-          <p className="text-zinc-500 text-sm">
+          <p className="text-white/40 text-sm">
             {completedCount > 0
               ? `All done for today. ${completedCount} task${completedCount === 1 ? "" : "s"} completed.`
               : "No tasks yet. Add one above."}
