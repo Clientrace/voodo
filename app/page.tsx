@@ -309,11 +309,11 @@ const Home = () => {
   );
 
   return (
-    <div className="flex flex-col flex-1 items-center font-sans">
-      <main className="flex flex-col w-full max-w-lg py-12 px-6 gap-6">
+    <div className="flex flex-1 flex-col items-center font-sans">
+      <main className="flex w-full max-w-4xl flex-col gap-8 px-6 py-12">
         <div>
           <h1 className="text-4xl font-bold tracking-tight bg-linear-to-r from-accent-fg to-secondary bg-clip-text text-transparent">
-            VOODO
+            VOODO.
           </h1>
           <span className="text-xs uppercase tracking-[0.2em] text-white/30">
             Today
@@ -327,7 +327,7 @@ const Home = () => {
           }}
           className="flex flex-col gap-2"
         >
-          <div className="flex gap-3">
+          <div className="flex w-full gap-3">
             <input
               type="text"
               value={textInput}
