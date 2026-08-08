@@ -17,28 +17,40 @@ import {
   type Variant,
 } from "./registry";
 
-/* ----------------------------------------------------------------- search */
+/* ---------------------------------------------------------------- types */
+
+interface CodeBlockProps {
+  value: string;
+  label: string;
+  muted?: boolean;
+}
+
+interface VariantRowProps {
+  variant: Variant;
+}
+
+interface EntryCardProps {
+  entry: Entry;
+}
+
+/* --------------------------------------------------------------- search */
 
 /** Lowercase, trim, collapse whitespace. Spec §3.3. */
-function normalize(input: string): string {
-  return input.toLowerCase().trim().replace(/\s+/g, " ");
-}
+const normalize = (input: string): string =>
+  input.toLowerCase().trim().replace(/\s+/g, " ");
 
 /** Strip a single trailing "s" on tokens longer than 3 chars. Spec §3.3. */
-function singularize(token: string): string {
-  return token.length > 3 && token.endsWith("s") ? token.slice(0, -1) : token;
-}
+const singularize = (token: string): string =>
+  token.length > 3 && token.endsWith("s") ? token.slice(0, -1) : token;
 
-function hasToken(haystack: string, token: string): boolean {
-  return haystack.includes(token) || haystack.includes(singularize(token));
-}
+const hasToken = (haystack: string, token: string): boolean =>
+  haystack.includes(token) || haystack.includes(singularize(token));
 
-function entryHaystack(entry: Entry): string {
-  return normalize([entry.name, entry.category, ...entry.keywords].join(" "));
-}
+const entryHaystack = (entry: Entry): string =>
+  normalize([entry.name, entry.category, ...entry.keywords].join(" "));
 
-function variantHaystack(entry: Entry, variant: Variant): string {
-  return normalize(
+const variantHaystack = (entry: Entry, variant: Variant): string =>
+  normalize(
     [
       entry.name,
       entry.category,
@@ -49,45 +61,32 @@ function variantHaystack(entry: Entry, variant: Variant): string {
       variant.className ?? "",
     ].join(" "),
   );
-}
 
 /**
  * Filter the registry. An entry matched broadly keeps all its variants;
  * otherwise only the matching variants survive. Spec §3.3.
  */
-function filterRegistry(query: string): Entry[] {
+const filterRegistry = (query: string): Entry[] => {
   const tokens = normalize(query).split(" ").filter(Boolean);
   if (tokens.length === 0) return [...REGISTRY];
 
-  const out: Entry[] = [];
-  for (const entry of REGISTRY) {
+  return REGISTRY.flatMap((entry) => {
     const entryHay = entryHaystack(entry);
-    if (tokens.every((t) => hasToken(entryHay, t))) {
-      out.push(entry);
-      continue;
-    }
+    if (tokens.every((t) => hasToken(entryHay, t))) return [entry];
+
     const variants = entry.variants.filter((v) =>
       tokens.every((t) => hasToken(variantHaystack(entry, v), t)),
     );
-    if (variants.length > 0) out.push({ ...entry, variants });
-  }
-  return out;
-}
+    return variants.length > 0 ? [{ ...entry, variants }] : [];
+  });
+};
 
-/* --------------------------------------------------------------------- ui */
+/* ------------------------------------------------------------------- ui */
 
-function CodeBlock({
-  value,
-  label,
-  muted = false,
-}: {
-  value: string;
-  label: string;
-  muted?: boolean;
-}) {
+const CodeBlock = ({ value, label, muted = false }: CodeBlockProps) => {
   const [copied, setCopied] = useState(false);
 
-  async function copy() {
+  const copy = async () => {
     try {
       await navigator.clipboard.writeText(value);
       setCopied(true);
@@ -96,7 +95,7 @@ function CodeBlock({
       // Clipboard unavailable (insecure context / denied permission) — the
       // string stays selectable, so this is a non-event.
     }
-  }
+  };
 
   return (
     <div className="flex flex-col gap-1">
@@ -117,60 +116,56 @@ function CodeBlock({
       </div>
     </div>
   );
-}
+};
 
-function VariantRow({ variant }: { variant: Variant }) {
-  return (
-    <div className="flex flex-col gap-3 border-t border-white/[0.08] pt-5 first:border-t-0 first:pt-0">
-      <div>
-        <p className="text-sm font-semibold tracking-wide text-white">
-          {variant.name}
-        </p>
-        <Text tone="quaternary" className="mt-1 text-[11px]">
-          {variant.description}
-        </Text>
-      </div>
-
-      {/* Preview well */}
-      <div className="flex min-h-[72px] flex-wrap items-center gap-4 rounded-xl border border-white/[0.08] bg-white/[0.04] px-5 py-4">
-        {variant.preview}
-      </div>
-
-      <CodeBlock label="Usage" value={variant.usage} />
-      {variant.className ? (
-        <CodeBlock label="Renders as" value={variant.className} muted />
-      ) : null}
+const VariantRow = ({ variant }: VariantRowProps) => (
+  <div className="flex flex-col gap-3 border-t border-white/[0.08] pt-5 first:border-t-0 first:pt-0">
+    <div>
+      <p className="text-sm font-semibold tracking-wide text-white">
+        {variant.name}
+      </p>
+      <Text tone="quaternary" className="mt-1 text-[11px]">
+        {variant.description}
+      </Text>
     </div>
-  );
-}
 
-function EntryCard({ entry }: { entry: Entry }) {
-  return (
-    <div className="group relative rounded-2xl p-px">
-      <div className="absolute inset-0 rounded-2xl bg-brand-border opacity-0 transition-opacity duration-500 group-hover:opacity-60" />
-      <div className="relative rounded-2xl bg-glass px-5 py-4 backdrop-blur-xl">
-        <div className="mb-1 flex items-baseline justify-between gap-3">
-          <h3 className="text-sm font-semibold tracking-wide text-white">
-            {entry.name}
-          </h3>
-          <span className="font-mono text-[11px] tracking-wider text-white/20">
-            {entry.specRef}
-          </span>
-        </div>
-        <code className="mb-5 block font-mono text-[11px] text-white/25">
-          import from {entry.importPath}
-        </code>
-        <div className="flex flex-col gap-5">
-          {entry.variants.map((v) => (
-            <VariantRow key={v.id} variant={v} />
-          ))}
-        </div>
+    {/* Preview well */}
+    <div className="flex min-h-[72px] flex-wrap items-center gap-4 rounded-xl border border-white/[0.08] bg-white/[0.04] px-5 py-4">
+      {variant.preview}
+    </div>
+
+    <CodeBlock label="Usage" value={variant.usage} />
+    {variant.className ? (
+      <CodeBlock label="Renders as" value={variant.className} muted />
+    ) : null}
+  </div>
+);
+
+const EntryCard = ({ entry }: EntryCardProps) => (
+  <div className="group relative rounded-2xl p-px">
+    <div className="absolute inset-0 rounded-2xl bg-brand-border opacity-0 transition-opacity duration-500 group-hover:opacity-60" />
+    <div className="relative rounded-2xl bg-glass px-5 py-4 backdrop-blur-xl">
+      <div className="mb-1 flex items-baseline justify-between gap-3">
+        <h3 className="text-sm font-semibold tracking-wide text-white">
+          {entry.name}
+        </h3>
+        <span className="font-mono text-[11px] tracking-wider text-white/20">
+          {entry.specRef}
+        </span>
+      </div>
+      <code className="mb-5 block font-mono text-[11px] text-white/25">
+        import from {entry.importPath}
+      </code>
+      <div className="flex flex-col gap-5">
+        {entry.variants.map((v) => (
+          <VariantRow key={v.id} variant={v} />
+        ))}
       </div>
     </div>
-  );
-}
+  </div>
+);
 
-export default function LibraryBrowser() {
+const LibraryBrowser = () => {
   const [query, setQuery] = useState("");
 
   const results = useMemo(() => filterRegistry(query), [query]);
@@ -180,15 +175,15 @@ export default function LibraryBrowser() {
     [results],
   );
 
-  const byCategory = useMemo(() => {
-    const map = new Map<ComponentCategory, Entry[]>();
-    for (const entry of results) {
-      const list = map.get(entry.category);
-      if (list) list.push(entry);
-      else map.set(entry.category, [entry]);
-    }
-    return map;
-  }, [results]);
+  const byCategory = useMemo(
+    () =>
+      new Map<ComponentCategory, Entry[]>(
+        CATEGORY_ORDER.map(
+          (c) => [c, results.filter((e) => e.category === c)] as const,
+        ).filter(([, list]) => list.length > 0),
+      ),
+    [results],
+  );
 
   return (
     <div className="flex flex-1 flex-col items-center font-sans">
@@ -255,4 +250,6 @@ export default function LibraryBrowser() {
       </main>
     </div>
   );
-}
+};
+
+export default LibraryBrowser;

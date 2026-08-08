@@ -7,7 +7,13 @@
  */
 
 export { cx } from "./cx";
-export { PlayIcon, PauseIcon, CheckIcon, ClockIcon } from "./icons";
+export {
+  PlayIcon,
+  PauseIcon,
+  CheckIcon,
+  ClockIcon,
+  type IconProps,
+} from "./icons";
 
 export {
   Button,
@@ -67,6 +73,7 @@ export {
   runningIndicatorClass,
   type ProgressBarProps,
   type PriorityMeterProps,
+  type RunningIndicatorProps,
 } from "./Feedback";
 
 export {

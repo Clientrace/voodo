@@ -6,12 +6,20 @@ import { cx } from "./cx";
  * `-fg` rung — so a badge never introduces a color of its own.
  */
 
+/* ---------------------------------------------------------------- types */
+
 export type BadgeTone =
   | "neutral"
   | "accent"
   | "secondary"
   | "warning"
   | "danger";
+
+export interface BadgeProps extends ComponentPropsWithoutRef<"span"> {
+  tone?: BadgeTone;
+}
+
+/* ------------------------------------------------------------ constants */
 
 const BASE =
   "inline-flex items-center rounded-lg px-2 py-1 text-[10px] uppercase tracking-wider";
@@ -24,23 +32,18 @@ const TONE: Record<BadgeTone, string> = {
   danger: "bg-danger-fg/10 text-danger-fg",
 };
 
-export function badgeClass(tone: BadgeTone = "neutral"): string {
-  return cx(BASE, TONE[tone]);
-}
+/* ------------------------------------------------------------ components */
 
-export interface BadgeProps extends ComponentPropsWithoutRef<"span"> {
-  tone?: BadgeTone;
-}
+export const badgeClass = (tone: BadgeTone = "neutral"): string =>
+  cx(BASE, TONE[tone]);
 
-export function Badge({
+export const Badge = ({
   tone = "neutral",
   className,
   children,
   ...rest
-}: BadgeProps) {
-  return (
-    <span className={cx(badgeClass(tone), className)} {...rest}>
-      {children}
-    </span>
-  );
-}
+}: BadgeProps) => (
+  <span className={cx(badgeClass(tone), className)} {...rest}>
+    {children}
+  </span>
+);

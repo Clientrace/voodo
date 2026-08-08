@@ -9,20 +9,25 @@ import {
   type Task,
 } from "./lib/db";
 
-function parseDurationToSeconds(input: string): number | null {
+/* ------------------------------------------------------------ constants */
+
+/** Approximate maximum priority score: 5 base + 10 deadline. */
+const MAX_SCORE = 15;
+
+/* -------------------------------------------------------------- helpers */
+
+const parseDurationToSeconds = (input: string): number | null => {
   if (!input) return null;
-  input = input.trim().toLowerCase();
+  const text = input.trim().toLowerCase();
 
   // hh:mm(:ss)?
-  const hhmm = input.match(/^(\d{1,2}):(\d{1,2})(:(\d{1,2}))?$/);
-  if (hhmm) {
-    const parts = input.split(":").map(Number);
+  if (/^(\d{1,2}):(\d{1,2})(:(\d{1,2}))?$/.test(text)) {
+    const parts = text.split(":").map(Number);
     if (parts.length === 2) return parts[0] * 3600 + parts[1] * 60;
     if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
   }
 
-  const re = /(?:(\d+)h)?\s*(?:(\d+)m)?\s*(?:(\d+)s)?/;
-  const m = input.match(re);
+  const m = text.match(/(?:(\d+)h)?\s*(?:(\d+)m)?\s*(?:(\d+)s)?/);
   if (m && (m[1] || m[2] || m[3])) {
     const h = Number(m[1] || 0);
     const mm = Number(m[2] || 0);
@@ -30,11 +35,11 @@ function parseDurationToSeconds(input: string): number | null {
     return h * 3600 + mm * 60 + s;
   }
 
-  if (/^\d+$/.test(input)) return Number(input) * 60; // minutes
+  if (/^\d+$/.test(text)) return Number(text) * 60; // minutes
   return null;
-}
+};
 
-function formatDuration(seconds: number): string {
+const formatDuration = (seconds: number): string => {
   if (!Number.isFinite(seconds) || seconds <= 0) return "0:00";
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
@@ -42,13 +47,13 @@ function formatDuration(seconds: number): string {
   if (h > 0)
     return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   return `${m}:${String(s).padStart(2, "0")}`;
-}
+};
 
-function computePriorityScore(
+const computePriorityScore = (
   importance: number,
   urgency: number,
   due_date: string | null,
-): number {
+): number => {
   const base = 0.6 * importance + 0.4 * urgency;
   if (!due_date) return Math.round(base * 100) / 100;
   const now = Date.now();
@@ -57,9 +62,34 @@ function computePriorityScore(
   const deadlineFactor = 10 / (daysRemaining + 1);
   const total = base + deadlineFactor;
   return Math.round(total * 100) / 100;
-}
+};
 
-export default function Home() {
+/** Accumulated time plus, when running, the time since the current start. */
+const getDisplayedActualSeconds = (task: Task): number =>
+  task.is_running && task.last_started_at
+    ? task.actual_duration +
+      Math.floor((Date.now() - task.last_started_at) / 1000)
+    : task.actual_duration;
+
+const priorityLabel = (score: number): string => {
+  if (score > 8) return "High 🔥";
+  if (score >= 4) return "Medium ⚠️";
+  return "Low ✅";
+};
+
+const priorityPercent = (score: number): number =>
+  Math.min(100, Math.round((score / MAX_SCORE) * 100));
+
+/** End of the current day, as a fresh value rather than a mutated binding. */
+const endOfToday = (): Date => {
+  const d = new Date();
+  d.setHours(23, 59, 59, 999);
+  return d;
+};
+
+/* ------------------------------------------------------------ components */
+
+const Home = () => {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [textInput, setTextInput] = useState("");
   const [goalInput, setGoalInput] = useState("");
@@ -73,7 +103,7 @@ export default function Home() {
 
   // Load from IndexedDB on mount (migrate from localStorage if needed)
   useEffect(() => {
-    async function load() {
+    const load = async () => {
       const migrated = await migrateFromLocalStorage();
       if (migrated && migrated.length > 0) {
         setTasks(migrated);
@@ -82,7 +112,7 @@ export default function Home() {
         if (stored.length > 0) setTasks(stored);
       }
       loadedRef.current = true;
-    }
+    };
     load();
   }, []);
 
@@ -104,7 +134,7 @@ export default function Home() {
   }, []);
 
   // Add task with priority and time-tracking defaults
-  function addTask() {
+  const addTask = () => {
     const text = textInput.trim();
     if (!text) return;
     const goalSecs = parseDurationToSeconds(goalInput);
@@ -129,25 +159,17 @@ export default function Home() {
     setImportanceInput(3);
     setUrgencyInput(3);
     setDueInput(null);
-  }
+  };
 
-  function toggleDone(id: number) {
+  const toggleDone = (id: number) => {
     setTasks((t) => t.map((x) => (x.id === id ? { ...x, done: !x.done } : x)));
-  }
+  };
 
-  function removeTask(id: number) {
+  const removeTask = (id: number) => {
     setTasks((t) => t.filter((x) => x.id !== id));
-  }
+  };
 
-  function getDisplayedActualSeconds(task: Task): number {
-    let secs = task.actual_duration;
-    if (task.is_running && task.last_started_at) {
-      secs += Math.floor((Date.now() - task.last_started_at) / 1000);
-    }
-    return secs;
-  }
-
-  function pauseTask(id: number) {
+  const pauseTask = (id: number) => {
     const now = Date.now();
     setTasks((t) =>
       t.map((task) => {
@@ -163,9 +185,9 @@ export default function Home() {
         };
       }),
     );
-  }
+  };
 
-  function startTask(id: number) {
+  const startTask = (id: number) => {
     const now = Date.now();
     setTasks((prev) =>
       prev.map((task) => {
@@ -185,16 +207,16 @@ export default function Home() {
         return task;
       }),
     );
-  }
+  };
 
-  function toggleRunning(id: number) {
+  const toggleRunning = (id: number) => {
     const task = tasks.find((t) => t.id === id);
     if (!task) return;
     if (task.is_running) pauseTask(id);
     else startTask(id);
-  }
+  };
 
-  function editGoal(id: number) {
+  const editGoal = (id: number) => {
     const task = tasks.find((t) => t.id === id);
     if (!task) return;
     const current = task.goal_duration
@@ -206,9 +228,9 @@ export default function Home() {
     setTasks((t) =>
       t.map((x) => (x.id === id ? { ...x, goal_duration: secs } : x)),
     );
-  }
+  };
 
-  function manualAdjustActual(id: number) {
+  const manualAdjustActual = (id: number) => {
     const task = tasks.find((t) => t.id === id);
     if (!task) return;
     const input = window.prompt(
@@ -217,12 +239,8 @@ export default function Home() {
     );
     if (input == null) return;
     const trimmed = input.trim();
-    let add = false;
-    let value = trimmed;
-    if (trimmed.startsWith("+")) {
-      add = true;
-      value = trimmed.slice(1).trim();
-    }
+    const add = trimmed.startsWith("+");
+    const value = add ? trimmed.slice(1).trim() : trimmed;
     const secs = parseDurationToSeconds(value);
     if (secs == null) return;
     setTasks((t) =>
@@ -232,9 +250,9 @@ export default function Home() {
         return { ...x, actual_duration: secs };
       }),
     );
-  }
+  };
 
-  function editPriority(id: number) {
+  const editPriority = (id: number) => {
     const task = tasks.find((t) => t.id === id);
     if (!task) return;
     const imp = window.prompt("Importance (1-5)", String(task.importance));
@@ -263,11 +281,10 @@ export default function Home() {
           : x,
       ),
     );
-  }
+  };
 
   // Filter to today's tasks: incomplete, and due today/overdue or no due date
-  const todayEnd = new Date();
-  todayEnd.setHours(23, 59, 59, 999);
+  const todayEnd = endOfToday();
 
   const todayTasks = tasks.filter((t) => {
     if (t.done) return false;
@@ -287,21 +304,9 @@ export default function Home() {
     ),
   }));
 
-  const sortedTasks = computedTasks.sort(
+  const sortedTasks = [...computedTasks].sort(
     (a, b) => b.priority_score - a.priority_score,
   );
-
-  // visual helpers for priority
-  const MAX_SCORE = 15; // approx max (5 base + 10 deadline)
-  function priorityLabel(score: number) {
-    if (score > 8) return "High 🔥";
-    if (score >= 4) return "Medium ⚠️";
-    return "Low ✅";
-  }
-
-  function priorityPercent(score: number) {
-    return Math.min(100, Math.round((score / MAX_SCORE) * 100));
-  }
 
   return (
     <div className="flex flex-col flex-1 items-center font-sans">
@@ -422,4 +427,6 @@ export default function Home() {
       </main>
     </div>
   );
-}
+};
+
+export default Home;

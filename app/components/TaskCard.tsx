@@ -2,20 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import type { Task } from "../lib/db";
 
-interface Task {
-  id: number;
-  text: string;
-  done: boolean;
-  goal_duration?: number | null;
-  actual_duration: number;
-  is_running: boolean;
-  last_started_at?: number | null;
-  importance: number;
-  urgency: number;
-  due_date?: string | null;
-  priority_score: number;
-}
+/* ---------------------------------------------------------------- types */
 
 interface TaskCardProps {
   task: Task;
@@ -31,7 +20,9 @@ interface TaskCardProps {
   formatDuration: (seconds: number) => string;
 }
 
-export default function TaskCard({
+/* ------------------------------------------------------------ components */
+
+const TaskCard = ({
   task,
   displayedSeconds,
   priorityPercent,
@@ -43,7 +34,7 @@ export default function TaskCard({
   onEditPriority,
   onRemove,
   formatDuration,
-}: TaskCardProps) {
+}: TaskCardProps) => {
   const router = useRouter();
   const [expanded, setExpanded] = useState(false);
   const [showPlayMenu, setShowPlayMenu] = useState(false);
@@ -309,4 +300,6 @@ export default function TaskCard({
       </div>
     </li>
   );
-}
+};
+
+export default TaskCard;

@@ -1,34 +1,40 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getAllTasks, saveTasks, type Task } from "../lib/db";
 
-function formatTime(totalSeconds: number): string {
-  const m = Math.floor(totalSeconds / 60);
-  const s = Math.floor(totalSeconds % 60);
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-}
+/* ------------------------------------------------------------ constants */
 
 const DEFAULT_DURATION = 25 * 60; // 25 minutes
 const CIRCLE_RADIUS = 140;
 const CIRCLE_CIRCUMFERENCE = 2 * Math.PI * CIRCLE_RADIUS;
 
-export default function ZenModePage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="flex flex-1 items-center justify-center min-h-screen">
-          <div className="text-white/30 text-sm">Loading...</div>
-        </div>
-      }
-    >
-      <ZenMode />
-    </Suspense>
-  );
-}
+/* -------------------------------------------------------------- helpers */
 
-function ZenMode() {
+const formatTime = (totalSeconds: number): string => {
+  const m = Math.floor(totalSeconds / 60);
+  const s = Math.floor(totalSeconds % 60);
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+};
+
+/** End of the current day, as a fresh value rather than a mutated binding. */
+const endOfToday = (): Date => {
+  const d = new Date();
+  d.setHours(23, 59, 59, 999);
+  return d;
+};
+
+/* ------------------------------------------------------------ components */
+
+const Loading = () => (
+  <div className="flex flex-1 items-center justify-center min-h-screen">
+    <div className="text-white/30 text-sm">Loading...</div>
+  </div>
+);
+
+const ZenMode = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const taskId = Number(searchParams.get("taskId"));
@@ -46,7 +52,7 @@ function ZenMode() {
 
   // Load task from IndexedDB
   useEffect(() => {
-    async function load() {
+    const load = async () => {
       const tasks = await getAllTasks();
       setAllTasks(tasks);
       const found = tasks.find((t) => t.id === taskId);
@@ -61,7 +67,7 @@ function ZenMode() {
         elapsedBeforePauseRef.current = found.actual_duration || 0;
       }
       setLoaded(true);
-    }
+    };
     load();
   }, [taskId]);
 
@@ -106,7 +112,7 @@ function ZenMode() {
     [task, allTasks],
   );
 
-  function togglePause() {
+  const togglePause = () => {
     if (isRunning) {
       // Pause
       elapsedBeforePauseRef.current = elapsed;
@@ -116,12 +122,12 @@ function ZenMode() {
       // Resume
       setIsRunning(true);
     }
-  }
+  };
 
-  function handleExit() {
+  const handleExit = () => {
     // Save and go back
     persistTime(elapsed).then(() => router.push("/"));
-  }
+  };
 
   // Progress ring calculation (counts up to duration)
   const progress = Math.min(elapsed / duration, 1);
@@ -132,8 +138,7 @@ function ZenMode() {
   const isOvertime = elapsed > duration;
 
   // Today's incomplete tasks for marquee
-  const todayEnd = new Date();
-  todayEnd.setHours(23, 59, 59, 999);
+  const todayEnd = endOfToday();
   const otherTasks = allTasks.filter((t) => {
     if (t.done || t.id === taskId) return false;
     if (!t.due_date) return true;
@@ -141,11 +146,7 @@ function ZenMode() {
   });
 
   if (!loaded) {
-    return (
-      <div className="flex flex-1 items-center justify-center min-h-screen">
-        <div className="text-white/30 text-sm">Loading...</div>
-      </div>
-    );
+    return <Loading />;
   }
 
   return (
@@ -158,7 +159,7 @@ function ZenMode() {
             style={
               {
                 "--marquee-duration": `${Math.max(20, otherTasks.length * 8)}s`,
-              } as React.CSSProperties
+              } as CSSProperties
             }
           >
             {/* Two identical sets — each min-w-screen so the loop is seamless */}
@@ -296,22 +297,12 @@ function ZenMode() {
             }`}
           >
             {isRunning ? (
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 14 14"
-                fill="currentColor"
-              >
+              <svg width="18" height="18" viewBox="0 0 14 14" fill="currentColor">
                 <rect x="1" y="0.5" width="4.5" height="13" rx="1.5" />
                 <rect x="8.5" y="0.5" width="4.5" height="13" rx="1.5" />
               </svg>
             ) : (
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 14 14"
-                fill="currentColor"
-              >
+              <svg width="18" height="18" viewBox="0 0 14 14" fill="currentColor">
                 <path d="M2.5 0.5L13 7L2.5 13.5V0.5Z" />
               </svg>
             )}
@@ -332,4 +323,12 @@ function ZenMode() {
       </div>
     </div>
   );
-}
+};
+
+const ZenModePage = () => (
+  <Suspense fallback={<Loading />}>
+    <ZenMode />
+  </Suspense>
+);
+
+export default ZenModePage;

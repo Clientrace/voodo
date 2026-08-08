@@ -6,6 +6,17 @@ import { cx } from "./cx";
  * the gradient; the inner glass panel sits over it, leaving a 1px rim.
  */
 
+/* ---------------------------------------------------------------- types */
+
+export interface CardProps extends ComponentPropsWithoutRef<"div"> {
+  /** Running/selected: border animates and the interior goes opaque. */
+  active?: boolean;
+  /** Completed: the whole card dims. */
+  done?: boolean;
+}
+
+/* ------------------------------------------------------------ constants */
+
 const SHELL = "group relative rounded-2xl p-px";
 
 const BORDER =
@@ -20,36 +31,25 @@ const INTERIOR =
 const INTERIOR_ACTIVE =
   "relative rounded-2xl bg-glass-solid px-5 py-4 backdrop-blur-xl transition-all duration-300";
 
-export function cardShellClass(): string {
-  return SHELL;
-}
+/* ------------------------------------------------------------ components */
 
-export function cardBorderClass(active = false): string {
-  return active ? BORDER_ACTIVE : BORDER;
-}
+export const cardShellClass = (): string => SHELL;
 
-export function cardInteriorClass(active = false, done = false): string {
-  return cx(active ? INTERIOR_ACTIVE : INTERIOR, done && "opacity-50");
-}
+export const cardBorderClass = (active = false): string =>
+  active ? BORDER_ACTIVE : BORDER;
 
-export interface CardProps extends ComponentPropsWithoutRef<"div"> {
-  /** Running/selected: border animates and the interior goes opaque. */
-  active?: boolean;
-  /** Completed: the whole card dims. */
-  done?: boolean;
-}
+export const cardInteriorClass = (active = false, done = false): string =>
+  cx(active ? INTERIOR_ACTIVE : INTERIOR, done && "opacity-50");
 
-export function Card({
+export const Card = ({
   active = false,
   done = false,
   className,
   children,
   ...rest
-}: CardProps) {
-  return (
-    <div className={cx(cardShellClass(), className)} {...rest}>
-      <div className={cardBorderClass(active)} />
-      <div className={cardInteriorClass(active, done)}>{children}</div>
-    </div>
-  );
-}
+}: CardProps) => (
+  <div className={cx(cardShellClass(), className)} {...rest}>
+    <div className={cardBorderClass(active)} />
+    <div className={cardInteriorClass(active, done)}>{children}</div>
+  </div>
+);

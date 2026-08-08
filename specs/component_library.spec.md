@@ -83,9 +83,11 @@ export interface Variant {
   usage: string;
   /**
    * The class string the component renders, shown for reference. Must come
-   * from the component's own `*Class()` export, never be retyped.
+   * from the component's own `*Class()` export, never be retyped. `null`
+   * when the component has no single canonical string — absence is written,
+   * not omitted, per `ui.md` §5.4.
    */
-  className?: string;
+  className: string | null;
   /** Live preview. Renders the real component from app/components/ui. */
   preview: React.ReactNode;
 }
@@ -136,7 +138,7 @@ Conventions:
 1. `Entry.id` is unique across `REGISTRY`; `Variant.id` is unique within its entry.
 2. Every `Entry.category` appears in `CATEGORY_ORDER`.
 3. Every entry has at least one variant.
-4. `Variant.className`, when present, is obtained by calling the component's own `*Class()` export (§3.1.1) — never retyped as a literal. This makes it byte-identical to what renders by construction.
+4. `Variant.className`, when non-null, is obtained by calling the component's own `*Class()` export (§3.1.1) — never retyped as a literal. This makes it byte-identical to what renders by construction.
 5. Every `Entry.specRef` points to a section that exists in `specs/ui.md`.
 6. Previews use only tokens from `ui.md` §7. A raw hex or an off-palette utility in the registry is a spec violation.
 
@@ -226,7 +228,7 @@ if (process.env.NODE_ENV === "production") {
 ## 5. Acceptance Criteria
 
 1. `/admin/library` renders every entry in `REGISTRY`, grouped under its category heading in `CATEGORY_ORDER` order.
-2. Each variant shows: name, description, live preview, and — when `className` is set — the class string with a copy button.
+2. Each variant shows: name, description, live preview, and — when `className` is non-null — the class string with a copy button.
 3. Typing `buttons` shows the Button entry. So do `button`, `Buttons`, and `BUTTON`.
 4. Typing `input fields` shows the Input entry (plural tolerance on the second token).
 5. Typing `dropdown` shows both the Select and the Popover menu entries.

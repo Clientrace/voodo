@@ -448,12 +448,23 @@ The v1 audit found the following. All are now resolved; the table is kept as a r
 | ☐ | Text ramp has 11 opacity steps | collapse to the six in §2.2 — **still open**, cosmetic only |
 | ☐ | `--color-foreground` (`#ededed`) vs `text-white` | pick one — **still open** |
 
-The §5 conventions were written after the code, so the repo does not yet conform. Open at the time of writing:
+The §5 conventions were written after the code. The conformance pass is complete — every `.ts`/`.tsx` file under `app/` now follows them.
 
 | Status | Issue | Resolution |
 |---|---|---|
-| ✅ | Project is TypeScript-only | no `.js`/`.jsx` sources exist; `strict` on |
-| ☐ | ~30 `function` declarations across `app/` | → `const` arrow functions (§5.2) — **still open** |
-| ☐ | Interfaces interleaved with components (`Button.tsx`, `Text.tsx`, `Field.tsx`, `Popover.tsx`, `Badge.tsx`, `Card.tsx`, `Feedback.tsx`) | hoist all types into a leading block (§5.3) — **still open** |
-| ☐ | 3 `let` bindings in `app/page.tsx` (L143, L220–221) | → ternary / expression body (§5.5) — **still open** |
-| ☐ | `TaskCard.tsx` re-declares `Task` locally | import the one in `app/lib/db.ts` — **still open** |
+| ✅ | Project is TypeScript-only | no `.js`/`.jsx` sources; `allowJs` now `false`, so one cannot be added silently |
+| ✅ | ~30 `function` declarations across `app/` | → `const` arrow functions; default exports bind then export (§5.2) |
+| ✅ | Interfaces interleaved with components (7 `ui/` modules) | hoisted into a leading types block, then constants, then components (§5.3) |
+| ✅ | 3 `let` bindings in `app/page.tsx` | → ternary and expression-bodied arrow (§5.5) |
+| ✅ | `parseDurationToSeconds` reassigned its parameter | → a `const` local (§5.5) |
+| ✅ | `filterRegistry` / `byCategory` built results by `push` into a loop | → `flatMap` / `Map` from a transform (§5.5) |
+| ✅ | `computedTasks.sort()` sorted in place | → `[...computedTasks].sort()` (§5.5) |
+| ✅ | `todayEnd` was a `const` mutated by `setHours` | → an `endOfToday()` helper returning a finished value (§5.5) |
+| ✅ | `Task` fields typed `T?: number \| null` (i.e. `\| undefined`) | → `T \| null`, required (§5.4) |
+| ✅ | `Variant.className?: string` in the library registry | → `string \| null` (§5.4); all 31 variants already supplied it |
+| ✅ | `TaskCard.tsx` re-declared `Task` locally | imports the one in `app/lib/db.ts` |
+| ✅ | Inline prop types (`icons.tsx`, library browser, registry) | → named `*Props` interfaces in the types block (§5.3) |
+
+The one sanctioned `undefined` in the codebase is `cx()`'s parameter type — it receives what an omitted optional `className` prop hands it, and the file says so.
+
+Two pre-existing lint errors in `app/zen/page.tsx` are **out of scope** for §5 and remain open: `useRef(Date.now())` (`react-hooks/purity`) and a synchronous `setIsRunning` inside an effect (`react-hooks/set-state-in-effect`). Both are React correctness issues, not style, and predate this pass.

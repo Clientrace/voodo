@@ -76,8 +76,9 @@ export interface Variant {
   description: string;
   /** JSX usage snippet — the primary thing a developer copies. */
   usage: string;
-  /** The class string the component renders, for reference. */
-  className?: string;
+  /** The class string the component renders, for reference. `null` when the
+   *  component has no single canonical string. */
+  className: string | null;
   preview: ReactNode;
 }
 
@@ -92,12 +93,17 @@ export interface Entry {
   variants: Variant[];
 }
 
+interface TintedProps {
+  tone: string;
+  children: ReactNode;
+}
+
 const UI = "@/app/components/ui";
 
 /** Tone wrapper for popover icons, which inherit color from their parent. */
-function Tinted({ tone, children }: { tone: string; children: ReactNode }) {
-  return <span className={tone}>{children}</span>;
-}
+const Tinted = ({ tone, children }: TintedProps) => (
+  <span className={tone}>{children}</span>
+);
 
 export const REGISTRY: readonly Entry[] = [
   {

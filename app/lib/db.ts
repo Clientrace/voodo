@@ -1,9 +1,34 @@
+/* ---------------------------------------------------------------- types */
+
+/**
+ * A task as persisted. Absent values are `null`, never omitted and never
+ * `undefined` — see specs/ui.md §5.4.
+ */
+export interface Task {
+  id: number;
+  text: string;
+  done: boolean;
+  goal_duration: number | null;
+  actual_duration: number;
+  is_running: boolean;
+  last_started_at: number | null;
+  importance: number;
+  urgency: number;
+  due_date: string | null;
+  priority_score: number;
+}
+
+/* ------------------------------------------------------------ constants */
+
 const DB_NAME = "voodo";
 const DB_VERSION = 1;
 const STORE_NAME = "tasks";
+const STORAGE_KEY = "voodo.tasks.v1";
 
-function openDB(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
+/* ---------------------------------------------------------------- store */
+
+const openDB = (): Promise<IDBDatabase> =>
+  new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
     request.onupgradeneeded = () => {
       const db = request.result;
@@ -14,23 +39,8 @@ function openDB(): Promise<IDBDatabase> {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
-}
 
-export interface Task {
-  id: number;
-  text: string;
-  done: boolean;
-  goal_duration?: number | null;
-  actual_duration: number;
-  is_running: boolean;
-  last_started_at?: number | null;
-  importance: number;
-  urgency: number;
-  due_date?: string | null;
-  priority_score: number;
-}
-
-export async function getAllTasks(): Promise<Task[]> {
+export const getAllTasks = async (): Promise<Task[]> => {
   const db = await openDB();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, "readonly");
@@ -39,9 +49,9 @@ export async function getAllTasks(): Promise<Task[]> {
     request.onsuccess = () => resolve(request.result as Task[]);
     request.onerror = () => reject(request.error);
   });
-}
+};
 
-export async function saveTasks(tasks: Task[]): Promise<void> {
+export const saveTasks = async (tasks: Task[]): Promise<void> => {
   const db = await openDB();
   const tx = db.transaction(STORE_NAME, "readwrite");
   const store = tx.objectStore(STORE_NAME);
@@ -53,11 +63,10 @@ export async function saveTasks(tasks: Task[]): Promise<void> {
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
   });
-}
+};
 
 /** One-time migration from localStorage to IndexedDB */
-export async function migrateFromLocalStorage(): Promise<Task[] | null> {
-  const STORAGE_KEY = "voodo.tasks.v1";
+export const migrateFromLocalStorage = async (): Promise<Task[] | null> => {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
@@ -70,4 +79,4 @@ export async function migrateFromLocalStorage(): Promise<Task[] | null> {
   } catch {
     return null;
   }
-}
+};

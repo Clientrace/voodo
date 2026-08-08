@@ -7,6 +7,15 @@ import { CheckIcon } from "./icons";
  * carry the semantics the native element would have given us.
  */
 
+/* ---------------------------------------------------------------- types */
+
+export interface CheckboxProps
+  extends Omit<ComponentPropsWithoutRef<"button">, "role" | "aria-checked"> {
+  checked?: boolean;
+}
+
+/* ------------------------------------------------------------ constants */
+
 const BASE =
   "relative h-5 w-5 flex-shrink-0 rounded-md border transition-all duration-300";
 
@@ -15,24 +24,22 @@ const OFF =
 
 const ON = "border-accent-fg bg-accent-fg shadow-glow-xs";
 
-export function checkboxClass(checked = false): string {
-  return cx(BASE, checked ? ON : OFF);
-}
+/* ------------------------------------------------------------ components */
 
-export interface CheckboxProps
-  extends Omit<ComponentPropsWithoutRef<"button">, "role" | "aria-checked"> {
-  checked?: boolean;
-}
+export const checkboxClass = (checked = false): string =>
+  cx(BASE, checked ? ON : OFF);
 
-export function Checkbox({ checked = false, className, ...rest }: CheckboxProps) {
-  return (
-    <button
-      role="checkbox"
-      aria-checked={checked}
-      className={cx(checkboxClass(checked), className)}
-      {...rest}
-    >
-      {checked ? <CheckIcon /> : null}
-    </button>
-  );
-}
+export const Checkbox = ({
+  checked = false,
+  className,
+  ...rest
+}: CheckboxProps) => (
+  <button
+    role="checkbox"
+    aria-checked={checked}
+    className={cx(checkboxClass(checked), className)}
+    {...rest}
+  >
+    {checked ? <CheckIcon /> : null}
+  </button>
+);

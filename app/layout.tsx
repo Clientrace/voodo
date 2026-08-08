@@ -1,6 +1,15 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+
+/* ---------------------------------------------------------------- types */
+
+interface RootLayoutProps {
+  children: ReactNode;
+}
+
+/* ------------------------------------------------------------ constants */
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -17,17 +26,15 @@ export const metadata: Metadata = {
   description: "A simple todo app",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
-    </html>
-  );
-}
+/* ------------------------------------------------------------ components */
+
+const RootLayout = ({ children }: Readonly<RootLayoutProps>) => (
+  <html
+    lang="en"
+    className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+  >
+    <body className="min-h-full flex flex-col">{children}</body>
+  </html>
+);
+
+export default RootLayout;
