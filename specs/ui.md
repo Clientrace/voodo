@@ -2,7 +2,7 @@
 
 The single source of truth for colors, elements, and styling conventions. Read this before writing any UI code.
 
-Stack: **Tailwind CSS v4.3.3** (already installed — `@import "tailwindcss"` in `app/globals.css`, `@tailwindcss/postcss` in `postcss.config.mjs`). No `tailwind.config.js` — v4 is CSS-first, tokens live in the `@theme` block in `globals.css`. The palette in §6 is **implemented**; every utility named in this document resolves to a real class.
+Stack: **Tailwind CSS v4.3.3** (already installed — `@import "tailwindcss"` in `app/globals.css`, `@tailwindcss/postcss` in `postcss.config.mjs`). No `tailwind.config.js` — v4 is CSS-first, tokens live in the `@theme` block in `globals.css`. The palette in §7 is **implemented**; every utility named in this document resolves to a real class.
 
 ---
 
@@ -183,6 +183,24 @@ Cards are `rounded-2xl px-5 py-4 backdrop-blur-xl`. Completed cards drop to `opa
 
 `rounded-xl border border-white/[0.08] bg-surface-raised p-1 shadow-popover animate-[fadeIn_150ms_ease-out]`. Items are `rounded-lg px-3 py-2 text-[12px] text-white/60 hover:bg-white/[0.06] hover:text-white`, each with a 10px accent-colored icon.
 
+### 3.5 Badges
+
+Small status chip. The tint is a `-fg/10` wash behind the `-fg` rung, per §2.3, so a badge never introduces a color of its own.
+
+```jsx
+className="inline-flex items-center rounded-lg px-2 py-1 text-[10px] uppercase tracking-wider bg-{role}-fg/10 text-{role}-fg"
+```
+
+| Tone | Utility | Means |
+|---|---|---|
+| Neutral | `bg-white/[0.06] text-white/40` | Metadata carrying no signal |
+| Accent | `bg-accent-fg/10 text-accent-fg` | Active, running, currently selected |
+| Secondary | `bg-secondary-fg/10 text-secondary-fg` | Priority and focus-mode markers |
+| Warning | `bg-warning-fg/10 text-warning-fg` | Overdue, overtime, environment notices |
+| Danger | `bg-danger-fg/10 text-danger-fg` | Blocked or failed states |
+
+Badge text is always uppercase, so it always carries `tracking-wider` (§4).
+
 ---
 
 ## 4. Geometry, type, motion
@@ -208,8 +226,158 @@ Uppercase labels always carry wide tracking: `uppercase tracking-[0.2em]` for am
 
 ---
 
-## 5. How to code UI here
+## 5. Code conventions
 
+§1–§4 govern what the UI looks like. This section governs how the code that produces it is written. It applies to every `.ts`/`.tsx` file in the repo, not just `app/components/ui`.
+
+### 5.1 TypeScript, everywhere
+
+The project is TypeScript-only. There are no `.js` or `.jsx` source files and none may be added — a new file is `.ts`, or `.tsx` if it contains JSX. `strict` is on in `tsconfig.json`; do not weaken it per-file.
+
+Type the boundaries and let inference do the interior:
+
+- **Always annotate** exported function return types, props, and any object crossing a module boundary.
+- **Never annotate** what inference already gets right — `const secs = 0`, not `const secs: number = 0`.
+- `any` is a bug. Where a type is genuinely unknown, write `unknown` and narrow. Where it's a DOM or React type, import it — `ComponentPropsWithoutRef<"button">`, `ReactNode`.
+- Prefer union literals over `string` for closed sets: `type ButtonVariant = "primary" | "secondary" | "ghost" | "link"`. A `Record<Tone, string>` lookup then fails to compile when a tone is added and a case is missed — that's the point.
+
+### 5.2 Arrow functions
+
+Every function is an arrow function assigned to a `const`. No `function` keyword — not for helpers, not for components, not for default exports.
+
+```tsx
+// yes
+export const buttonClass = (
+  variant: ButtonVariant = "primary",
+  tone: Tone = "accent",
+): string => { ... };
+
+export const Button = ({ variant = "primary", className, ...rest }: ButtonProps) => ( ... );
+
+// no
+export function buttonClass(variant, tone) { ... }
+```
+
+Default exports bind first, then export, so the component keeps a real name in stack traces and React DevTools:
+
+```tsx
+const Page = () => ( ... );
+export default Page;
+```
+
+Expression bodies for one-liners, block bodies the moment there's a statement. Don't wrap a returned JSX block in `{ return ( ... ) }` when `( ... )` will do.
+
+### 5.3 Interfaces first
+
+**The first section of every module, right after imports, is its types.** Props, unions, and any shape the module exports are declared together at the top so a reader learns the module's vocabulary before its behavior. Do not declare an interface immediately above the component that consumes it.
+
+Module order:
+
+1. `import`s (`import type` for type-only imports)
+2. **Types and interfaces** — every `type` / `interface` in the file
+3. Module constants — class strings, lookup tables
+4. Functions and components
+
+```tsx
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import { cx } from "./cx";
+
+/* ---------------------------------------------------------------- types */
+
+/** Governed by specs/ui.md §3.1. */
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "link";
+export type Tone = "accent" | "secondary" | "danger";
+export type IconToggleSize = "sm" | "lg";
+
+export interface ButtonProps extends ComponentPropsWithoutRef<"button"> {
+  variant?: ButtonVariant;
+  /** Only meaningful for `variant="ghost"`. */
+  tone?: Tone;
+}
+
+export interface IconToggleProps extends ComponentPropsWithoutRef<"button"> {
+  active?: boolean;
+  size?: IconToggleSize;
+  children: ReactNode;
+}
+
+/* ------------------------------------------------------------ constants */
+const PRIMARY = "...";
+```
+
+Props interfaces are named `<Component>Props` and extend the underlying element's props (`ComponentPropsWithoutRef<"button">`) so `className`, `onClick`, and `aria-*` pass through without being re-declared. Use `interface` for object shapes, `type` for unions and aliases.
+
+### 5.4 `null` over `undefined`
+
+`null` is the value we write when something is deliberately absent. `undefined` is what the language hands us when something was never set — it is never authored.
+
+- A field that can be empty is typed `T | null` and initialized to `null`: `goal_duration: number | null`, `last_started_at: number | null`.
+- Never write `= undefined`, `: T | undefined`, or `return undefined`. If you are reaching for it, the value is deliberately absent and belongs as `null`.
+- Optional props (`variant?: ButtonVariant`) are the one place `undefined` legitimately appears — it arrives naturally from an omitted prop and is consumed immediately by a default in the destructure. It never travels further than that line.
+- Clear state back to `null`, not `undefined`: `setDueInput(null)`.
+- Compare with `==`/`!=` against `null` when you mean "either" (`if (input == null) return;`) and `===` everywhere else. This is the sole sanctioned use of loose equality.
+
+### 5.5 `const` only — no `let`
+
+Bindings do not change. There is no `let` in this codebase and no `var`. A value that looked like it needed reassignment is a value that wasn't finished being computed.
+
+Reach for these, in order:
+
+**A ternary or expression**, when the branch is simple:
+
+```ts
+// no
+let add = false;
+let value = trimmed;
+if (trimmed.startsWith("+")) {
+  add = true;
+  value = trimmed.slice(1).trim();
+}
+
+// yes
+const add = trimmed.startsWith("+");
+const value = add ? trimmed.slice(1).trim() : trimmed;
+```
+
+**An expression-bodied arrow**, when a helper only accumulated in order to return:
+
+```ts
+// no
+const getDisplayedActualSeconds = (task: Task): number => {
+  let secs = task.actual_duration;
+  if (task.is_running && task.last_started_at) {
+    secs += Math.floor((Date.now() - task.last_started_at) / 1000);
+  }
+  return secs;
+};
+
+// yes
+const getDisplayedActualSeconds = (task: Task): number =>
+  task.is_running && task.last_started_at
+    ? task.actual_duration +
+      Math.floor((Date.now() - task.last_started_at) / 1000)
+    : task.actual_duration;
+```
+
+**An IIFE**, when the computation genuinely needs several statements or branches. It keeps the result `const` and scopes the intermediate work so it can't leak:
+
+```ts
+const tone: Tone = (() => {
+  if (task.done) return "secondary";
+  if (isOverdue) return "danger";
+  return "accent";
+})();
+```
+
+**`map` / `filter` / `reduce`**, never a loop with a mutable accumulator. Building an array with `push` into a `let`-free `const` array is still mutation dressed up — express it as a transform.
+
+Object and array updates are the same rule at one level down: spread into a new value (`{ ...task, is_running: false }`), never mutate in place. This is already how state is written; it's the same instinct.
+
+---
+
+## 6. How to code UI here
+
+0. **Reach for the component first.** `app/components/ui` implements every element in §3 — `Button`, `IconToggle`, `Checkbox`, `Input`, `Select`, `PopoverMenu`, `Card`, `Badge`, `ProgressBar`, `PriorityMeter`, `RunningIndicator`, `Text` and the type-scale set. Compose those instead of pasting class strings. Each also exports a `*Class()` function when you need the raw string. Browse them at `/admin/library` (dev only).
 1. **Tokens over literals.** Write `bg-accent`, never `bg-cyan-500` and never `#06b6d4`. A rebrand should be one line in `@theme`. The raw hex values in this document are documentation of the palette, not a license to paste them into a component.
 2. **No inline `style` for color.** All six gradients have utilities (§2.4). Inline `style` is reserved for **computed** values only — e.g. `width: ${percent}%` on a progress bar, or a pixel size derived from a constant.
 3. **Opacity notation:** prefer `white/[0.06]` over `white/5` when you need an exact value, and be consistent within a file. Write `[0.08]`, not `[.08]`. Never `rgba(255,255,255,0.06)` where `bg-white/[0.06]` works.
@@ -220,7 +388,7 @@ Uppercase labels always carry wide tracking: `uppercase tracking-[0.2em]` for am
 
 ---
 
-## 6. Token block
+## 7. Token block
 
 Implemented in `app/globals.css`. This is the authority — every token below generates real utilities, verified against the compiled CSS.
 
@@ -263,7 +431,7 @@ Generated utilities follow Tailwind's normal namespaces, and opacity modifiers w
 
 ---
 
-## 7. Audit findings — drift to fix
+## 8. Audit findings — drift to fix
 
 The v1 audit found the following. All are now resolved; the table is kept as a record of what the standard corrected.
 
@@ -279,3 +447,13 @@ The v1 audit found the following. All are now resolved; the table is kept as a r
 | ✅ | SVG gradient stops hardcoded | → `stopColor="var(--color-accent)"` etc. |
 | ☐ | Text ramp has 11 opacity steps | collapse to the six in §2.2 — **still open**, cosmetic only |
 | ☐ | `--color-foreground` (`#ededed`) vs `text-white` | pick one — **still open** |
+
+The §5 conventions were written after the code, so the repo does not yet conform. Open at the time of writing:
+
+| Status | Issue | Resolution |
+|---|---|---|
+| ✅ | Project is TypeScript-only | no `.js`/`.jsx` sources exist; `strict` on |
+| ☐ | ~30 `function` declarations across `app/` | → `const` arrow functions (§5.2) — **still open** |
+| ☐ | Interfaces interleaved with components (`Button.tsx`, `Text.tsx`, `Field.tsx`, `Popover.tsx`, `Badge.tsx`, `Card.tsx`, `Feedback.tsx`) | hoist all types into a leading block (§5.3) — **still open** |
+| ☐ | 3 `let` bindings in `app/page.tsx` (L143, L220–221) | → ternary / expression body (§5.5) — **still open** |
+| ☐ | `TaskCard.tsx` re-declares `Task` locally | import the one in `app/lib/db.ts` — **still open** |
